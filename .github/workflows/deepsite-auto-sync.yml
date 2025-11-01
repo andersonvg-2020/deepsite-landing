@@ -1,0 +1,36 @@
+name: Sync DeepSite to GitHub
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 * * * *"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install HF CLI
+        run: |
+          curl -LsSf https://hf.co/cli/install.sh | bash
+
+      - name: Download DeepSite Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          hf download avgads/sugarmute-bliss-blood-sugar-harmony --repo-type space --revision main --token $HF_TOKEN -o downloaded_space
+          shopt -s dotglob
+          rm -rf ./*
+          cp -R downloaded_space/* .
+
+      - name: Commit & push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto-sync from DeepSite"
+            git push
+          else
+            echo "No changes"
